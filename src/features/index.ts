@@ -2,9 +2,10 @@
 // own here; keep the contract in types.ts.
 import { mission } from "@mission";
 import { readAloud } from "./read-aloud";
+import { showHint } from "./show-hint";
 import type { Feature } from "./types";
 
-const all: Feature[] = [readAloud];
+const all: Feature[] = [readAloud, showHint];
 
 /** The features enabled in mission.config.ts. */
 export const features: Feature[] = all.filter((f) => mission.features.includes(f.id));

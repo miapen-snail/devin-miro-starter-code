@@ -1,5 +1,8 @@
 "use server";
 
+import { cookies } from "next/headers";
+import { mission } from "@mission";
+import { areaCookie, studyArea } from "../study-areas";
 import { redirect } from "next/navigation";
 import { saveProfile } from "@/lib/store";
 
@@ -10,11 +13,12 @@ export async function saveOnboarding(form: FormData): Promise<void> {
   if (!learnerName) return;
   await saveProfile({
     learnerName,
-    persona: clean("persona", 200),
+    persona: mission.learner.persona,
     goal: clean("goal", 200),
     topic: clean("topic", 120),
-    level: clean("level", 20),
+    level: mission.level,
     createdAt: new Date().toISOString(),
   });
+  (await cookies()).set(areaCookie, studyArea(clean("area", 32)).id, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 31536000 });
   redirect("/");
 }

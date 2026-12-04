@@ -22,25 +22,22 @@ export interface MissionConfig {
 }
 
 export const mission: MissionConfig = {
-  appName: "Learning Mission",
-  tagline: "Practice built around one learner, from what they're studying.",
+  appName: "Rasin 🌿",
+  tagline: "Connect with your Haitian roots, one discovery at a time.",
   learner: {
-    name: "Alex",
-    persona: "a 3rd grader who gets discouraged by long worksheets",
-    goal: "feel confident on next week's quiz",
+    name: "Jerry",
+    persona: "a beginner who enjoys music, food, and family stories",
+    goal: "I want to feel closer to my Haitian roots and understand my family's history, food, and music.",
   },
-  topic: "place value",
+  topic: "Haitian Creole culture",
   level: "beginner",
   material: {
-    kinds: ["text", "photo", "pdf"],
-    prompt: "What is Alex studying?",
-    examples: "e.g. class notes, a textbook page, or a photo of a worksheet about place value",
+    kinds: ["text"],
+    prompt: "What are you studying?",
+    examples: "Haitian history, food, music, and everyday Creole phrases",
   },
-  practice: {
-    questionTypes: ["multiple_choice", "fill_in", "short_answer"],
-    count: 5,
-  },
+  practice: { questionTypes: ["multiple_choice"], count: 5 },
   feedback: { tone: "encouraging" },
-  features: ["read-aloud"],
-  theme: { accent: "#00d8ff" },
+  features: ["show-hint"],
+  theme: { accent: "#C0392B" },
 };

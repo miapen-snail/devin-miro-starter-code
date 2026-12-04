@@ -1,22 +1,26 @@
 {
-  "title": "Place value notes",
-  "summary": "These notes explain how each digit in a number has a place that says what it is worth. They cover reading numbers like 345 as 300 + 40 + 5, comparing numbers place by place, and regrouping 10 of one place into 1 of the next.",
+  "title": "Haitian Culture Starter Notes",
+  "summary": "Discover Haitian history, food, music, and everyday Creole phrases. These notes are a starting point for connecting with Haitian culture and the stories behind it.",
   "key_ideas": [
     {
-      "title": "Each digit has a place",
-      "explanation": "Where a digit sits in a number tells you what it is worth — hundreds, tens or ones."
+      "title": "History",
+      "explanation": "Haiti was the first Black republic, gaining independence from France in 1804."
     },
     {
-      "title": "Expanded form",
-      "explanation": "A number can be written as the sum of what each digit is worth, like 345 = 300 + 40 + 5."
+      "title": "Music",
+      "explanation": "Kompa, also called konpa or compas, is one of Haiti’s most popular music genres. Its rhythm makes it a favorite for dancing."
     },
     {
-      "title": "Comparing numbers",
-      "explanation": "To see which number is bigger, compare digits starting at the biggest place, not the ones place."
+      "title": "Phrases",
+      "explanation": "In Haitian Creole, bonjou means good morning, mèsi means thank you, and kijan ou rele? means what’s your name?"
     },
     {
-      "title": "Regrouping",
-      "explanation": "Ten of one place makes one of the next place up — 10 ones is 1 ten, 10 tens is 1 hundred."
+      "title": "Food",
+      "explanation": "Griot is marinated fried pork, often served with pikliz. Diri ak djon djon is rice cooked with black mushrooms."
+    },
+    {
+      "title": "Revolution",
+      "explanation": "Toussaint Louverture was a leader of the Haitian Revolution. Jean-Jacques Dessalines declared independence in 1804."
     }
   ]
 }

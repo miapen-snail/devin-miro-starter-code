@@ -1,126 +1,99 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { Button, ButtonLink, Card, Notice, PageShell, ProgressDots, ResultBadge } from "@/components/ui";
-import { getSession, type Session } from "@/lib/store";
+import { mission } from "@mission";
+import { RasinShell } from "@/app/RasinShell";
 import { features } from "@/features";
+import { getProfile, getSession, type PracticeQuestion } from "@/lib/store";
+import { readStudyText } from "../../new/fresh-study";
 import { EvaluatingAnswers } from "./EvaluatingAnswers";
 import { tryNewSet } from "./actions";
 
 export const metadata: Metadata = { title: "How did I do" };
 
-// Screen 4 of 4: how each answer went, an overall summary, and what to
-// practice next.
 export default function ResultsPage({ params }: PageProps<"/sessions/[id]/results">) {
   return (
-    <Suspense
-      fallback={
-        <PageShell title="How did I do">
-          <p className="text-ink-muted">Loading…</p>
-        </PageShell>
-      }
-    >
+    <Suspense fallback={<RasinShell step={4}><p>Loading…</p></RasinShell>}>
       {params.then(({ id }) => <Results id={id} />)}
     </Suspense>
   );
 }
 
-/** The learner's answer, readable: "B. 70" for MC, "I knew it" for flashcards. */
-function learnerAnswer(q: (Session["practice"]["questions"])[number], raw: string | undefined): string {
-  const answer = raw?.trim() ?? "";
-  if (!answer) return "(no answer)";
-  if (q.type === "multiple_choice" && q.choices?.[answer]) return `${answer}. ${q.choices[answer]}`;
-  if (q.type === "flashcard") return answer === "knew" ? "I knew it" : answer === "not_yet" ? "Not yet" : answer;
-  return answer;
+function answerText(question: PracticeQuestion, answer?: string) {
+  if (!answer?.trim()) return "No answer yet";
+  if (/^Which year did Haiti gain independence,/.test(question.prompt) && question.choices?.[answer]) {
+    return `Haiti gained independence in ${question.choices[answer]}`;
+  }
+  return question.choices?.[answer] ?? answer;
 }
 
 async function Results({ id }: { id: string }) {
-  const session = await getSession(id);
+  const [session, profile] = await Promise.all([getSession(id), getProfile()]);
   if (!session) notFound();
   if (session.practice.status !== "ready") redirect(`/sessions/${id}/practice`);
   const { results } = session;
-  const ready = results.status === "ready";
-  const questions = [...session.practice.questions].sort((a, b) => a.position - b.position);
-  const byId = new Map(results.items.map((i) => [i.question_id, i]));
-  const resultsFeatures = features.filter((f) => f.Results);
+  const fresh = readStudyText(session.material.text);
+  const ideaOrder = new Map(session.material.key_ideas.map(({ id }, index) => [id, index]));
+  const questions = [...session.practice.questions].sort((a, b) =>
+    (ideaOrder.get(a.key_idea_id ?? "") ?? a.position) - (ideaOrder.get(b.key_idea_id ?? "") ?? b.position)
+  );
+  const byId = new Map(results.items.map((item) => [item.question_id, item]));
+  const right = results.items.filter((item) => item.result === "right").length;
+  const score = questions.length ? Math.round(100 * right / questions.length) : 0;
+  const missedFood = questions.some((q) => q.prompt === "Which statement about griot is true?" && byId.get(q.id)?.result !== "right");
+  const nextNote = fresh?.notes.find((_, i) => results.items.find((item) => item.question_id === `q${i + 1}`)?.result !== "right") ?? fresh?.notes[0];
 
   return (
-    <PageShell title="How did I do" intro={`Step 4 of 4: ${session.material.title || "your practice set"}.`}>
-      {!ready ? (
+    <RasinShell step={4} back={`/sessions/${id}/practice`} sessionId={id} canViewResults>
+      {results.status !== "ready" ? (
         <EvaluatingAnswers sessionId={id} status={results.status} error={results.error} />
       ) : (
-        <div className="grid gap-6">
-          <Card>
-            <div className="grid gap-4" data-step="results-summary">
-              <ProgressDots states={questions.map((q) => byId.get(q.id)?.result ?? "upcoming")} />
-              {results.summary && <p className="text-lg text-ink">{results.summary}</p>}
+        <>
+          <div data-step="results-summary" className="grid gap-4">
+            <div className="text-center">
+              <h1 className="text-5xl font-bold text-accent">{right} / {questions.length} <span className="text-3xl">🎉</span></h1>
+              <p className="mt-2 text-sm">Great job, {profile?.learnerName ?? mission.learner.name}! You&apos;re connecting with your roots.</p>
             </div>
-          </Card>
-
-          {resultsFeatures.map((f) => (f.Results ? <f.Results key={f.id} session={session} /> : null))}
-
-          <div className="grid gap-4">
+            <div role="progressbar" aria-label="Answers correct" aria-valuenow={score} className="h-4 rounded-full bg-line">
+              <div className="h-full rounded-full bg-progress" style={{ width: `${score}%` }} />
+            </div>
+          </div>
+          <section className="rasin-card grid gap-2 p-4">
+            <h2 className="mb-1 font-bold text-accent">Results Breakdown</h2>
             {questions.map((q) => {
-              const item = byId.get(q.id);
+              const result = byId.get(q.id);
+              const success = result?.result === "right";
+              const fact = <><strong>💡 Fun fact:</strong> {q.explanation}</>;
               return (
-                <Card key={q.id} title={`Question ${q.position}`} aside={item ? <ResultBadge result={item.result} /> : undefined}>
-                  <p className="text-ink">{q.prompt}</p>
-                  {q.choices && (
-                    <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
-                      {Object.entries(q.choices).map(([letter, text]) => (
-                        <li key={letter} className="rounded-control border border-line px-3 py-1.5">
-                          <span className="font-semibold">{letter}.</span> {text}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <dl className="mt-3 grid gap-1 text-sm">
-                    <div>
-                      <dt className="inline text-ink-muted">Your answer: </dt>
-                      <dd className="inline text-ink">{learnerAnswer(q, item?.learner_answer)}</dd>
-                    </div>
-                    <div>
-                      <dt className="inline text-ink-muted">Answer: </dt>
-                      <dd className="inline text-ink">{q.type === "multiple_choice" && q.choices ? `${q.answer}. ${q.choices[q.answer]}` : q.answer}</dd>
-                    </div>
-                    {item?.feedback && (
-                      <div>
-                        <dt className="inline text-ink-muted">Feedback: </dt>
-                        <dd className="inline text-ink">{item.feedback}</dd>
-                      </div>
-                    )}
-                    <div>
-                      <dt className="inline text-ink-muted">Why: </dt>
-                      <dd className="inline text-ink">{q.explanation}</dd>
-                    </div>
-                  </dl>
-                </Card>
+                <div key={q.id} className="grid gap-2">
+                  <div className={`flex items-start gap-2 rounded-control px-3 py-2 text-sm ${success ? "bg-success-soft" : "bg-danger-soft"}`}>
+                    <span role="img" aria-label={success ? "Right" : result?.result === "almost" ? "Almost" : "Not yet"}>{success ? "✅" : result?.result === "almost" ? "🟠" : "❌"}</span>
+                    <span>{answerText(q, result?.learner_answer)}</span>
+                  </div>
+                  {success ? (
+                    <details className="rounded-control bg-warning-soft px-3 py-1 text-xs">
+                      <summary className="cursor-pointer font-bold text-warning">💡 Fun fact</summary>
+                      <p className="mt-1">{q.explanation}</p>
+                    </details>
+                  ) : <p className="rounded-control border-l-4 border-progress bg-warning-soft px-3 py-2 text-sm">{fact}</p>}
+                </div>
               );
             })}
-          </div>
-
-          {results.next_steps.length > 0 && (
-            <Notice title="Practice next">
-              <ul className="list-inside list-disc">
-                {results.next_steps.map((s) => (
-                  <li key={s}>{s}</li>
-                ))}
-              </ul>
-            </Notice>
-          )}
-
-          <div className="flex flex-wrap gap-3">
-            <form action={tryNewSet.bind(null, id)}>
-              <Button type="submit" size="lg">
-                Try a new set on this material
-              </Button>
-            </form>
-            <ButtonLink href="/sessions/new" size="lg" variant="secondary">
-              Start a new session
-            </ButtonLink>
-          </div>
-        </div>
+          </section>
+          <section className="rasin-card grid gap-1 border-2 border-accent p-4">
+            <h2 className="font-bold text-accent">🌟 Explore next{missedFood ? ": Haitian Food & Recipes" : nextNote ? `: ${nextNote.title}` : ""}</h2>
+            {missedFood ? (
+              <p className="text-sm">The food question is a good one to revisit — let&apos;s go deeper! Try learning about traditional Haitian recipes and the stories behind them.</p>
+            ) : nextNote ? (
+              <a className="text-sm font-bold text-accent underline" href={nextNote.url} target="_blank" rel="noreferrer">Read more from {nextNote.source} ↗</a>
+            ) : results.next_steps[0] && <p className="text-sm">{results.next_steps[0]}</p>}
+          </section>
+          {features.map((f) => f.Results ? <f.Results key={f.id} session={session} /> : null)}
+          <form action={tryNewSet.bind(null, id)}>
+            <button type="submit" className="rasin-primary">Practice Again 🔄</button>
+          </form>
+        </>
       )}
-    </PageShell>
+    </RasinShell>
   );
 }

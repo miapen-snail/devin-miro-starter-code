@@ -1,54 +1,57 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { createSession, isUuid, pageCountOnDisk, updateSession } from "@/lib/store";
-import { MAX_PAGES } from "@/lib/upload/prepare";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { ai } from "@/lib/ai";
+import { createSession, updateSession } from "@/lib/store";
+import { areaCookie, studyArea } from "../../study-areas";
+import { questionsFromNotes, readRecentSources, rememberSources, searchNotes, studyText } from "./fresh-study";
 
-const MAX_TEXT = 20_000;
-
-/** Creates the session shell so the browser has somewhere to upload pages to. */
-export async function startSession(): Promise<{ sessionId: string } | { error: string }> {
-  const session = await createSession({ kind: "text", title: "", text: null, pageCount: 0 });
-  return { sessionId: session.id };
+async function sampleSession() {
+  const text = await readFile(path.join(process.cwd(), "fixtures", "sample-material.md"), "utf8");
+  return createSession({ kind: "text", title: "Sample material", text });
 }
 
-/** After any pages are uploaded: records the material so the reading can start. */
-export async function saveMaterial(input: {
-  sessionId: string;
-  text: string;
-  pageCount: number;
-}): Promise<{ ok: true } | { error: string }> {
-  if (!isUuid(input.sessionId)) return { error: "Something went wrong. Please start again." };
-  const text = input.text.trim().slice(0, MAX_TEXT);
-  if (!Number.isInteger(input.pageCount) || input.pageCount < 0 || input.pageCount > MAX_PAGES) {
-    return { error: "Something went wrong with the pages. Please start again." };
-  }
-  if (!text && !input.pageCount) return { error: "Add some text or upload a photo or PDF first." };
-  if (input.pageCount && (await pageCountOnDisk(input.sessionId)) < input.pageCount) {
-    return { error: "Some pages didn't finish uploading. Please try again." };
+export async function useSample(): Promise<never> {
+  const session = await sampleSession();
+  redirect(`/sessions/${session.id}/material`);
+}
+
+export async function searchStudy(): Promise<never> {
+  const cookieStore = await cookies();
+  const area = studyArea(cookieStore.get(areaCookie)?.value);
+  const recentCookie = `rasin-recent-${area.id}`;
+  const recent = readRecentSources(cookieStore.get(recentCookie)?.value);
+  const mock = ai.name.split(":")[0] === "mock";
+  const notes = await searchNotes(area, recent);
+  const questions = mock ? questionsFromNotes(notes, area.id === "current-events") : null;
+  if (notes.length < 2 || (mock && !questions)) {
+    const sample = await sampleSession();
+    redirect(`/sessions/${sample.id}/material?search=unavailable`);
   }
 
-  try {
-    await updateSession(input.sessionId, (s) => ({
+  const title = `Fresh search: ${area.label}`;
+  const session = await createSession({ kind: "text", title, text: studyText(area.label, notes) });
+  if (questions) {
+    await updateSession(session.id, (s) => ({
       ...s,
       material: {
         ...s.material,
-        kind: input.pageCount ? "pages" : "text",
-        text: text || null,
-        page_count: input.pageCount,
+        status: "ready",
+        summary: `Fresh notes for ${area.label}. Open a source to keep exploring.`,
+        key_ideas: notes.map((note, i) => ({ id: `k${i + 1}`, title: note.title, explanation: note.text })),
+      },
+      practice: {
+        ...s.practice,
+        status: "ready",
+        questions: questions.map((q, i) => ({
+          ...q, id: `q${i + 1}`, position: i + 1, check_status: "passed", check_notes: null,
+        })),
       },
     }));
-  } catch {
-    return { error: "Something went wrong. Please start again." };
   }
-  return { ok: true };
-}
-
-/** Demo path: builds a session from the bundled sample material. */
-export async function useSample(): Promise<never> {
-  const text = await readFile(path.join(process.cwd(), "fixtures", "sample-material.md"), "utf8");
-  const session = await createSession({ kind: "text", title: "Sample material", text });
+  cookieStore.set(recentCookie, rememberSources(notes, recent), { httpOnly: true, sameSite: "lax", path: "/", maxAge: 30 * 86400 });
   redirect(`/sessions/${session.id}/material`);
 }

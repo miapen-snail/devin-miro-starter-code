@@ -2,48 +2,73 @@
   "questions": [
     {
       "type": "multiple_choice",
-      "key_idea_id": "k1",
-      "prompt": "In the number 472, what is the 7 worth?",
-      "choices": { "A": "7", "B": "70", "C": "700", "D": "72" },
-      "answer": "B",
-      "explanation": "The 7 is in the tens place, so it is worth 7 tens, which is 70.",
-      "hint": "Is the 7 in the ones, tens or hundreds place?"
+      "key_idea_id": "k4",
+      "prompt": "Which statement about griot is true?",
+      "choices": {
+        "A": "Griot is a fried chicken dish",
+        "B": "Griot is a mushroom rice dish",
+        "C": "Griot is a fried pork dish",
+        "D": "Griot is a bean soup"
+      },
+      "answer": "C",
+      "explanation": "Griot is actually made from marinated fried pork — one of Haiti's most beloved dishes! It’s often served with spicy pikliz.",
+      "hint": "Think of a dish that’s marinated first, then fried and often served with pikliz."
     },
     {
-      "type": "fill_in",
+      "type": "multiple_choice",
+      "key_idea_id": "k1",
+      "prompt": "Which year did Haiti gain independence, becoming the first Black republic in the world?",
+      "choices": {
+        "A": "1791",
+        "B": "1804",
+        "C": "1820",
+        "D": "1776"
+      },
+      "answer": "B",
+      "explanation": "Haiti declared independence on January 1, 1804. January 1 is also when many Haitians share soup joumou to celebrate.",
+      "hint": "The revolution began in 1791, but independence came early in the next century."
+    },
+    {
+      "type": "multiple_choice",
       "key_idea_id": "k2",
-      "prompt": "Write 638 in expanded form: 600 + ___ + 8",
-      "choices": null,
-      "answer": "30",
-      "explanation": "The 3 is in the tens place, so it is worth 30. 638 = 600 + 30 + 8.",
-      "hint": "What is the 3 worth in 638?"
+      "prompt": "What music genre is known for its danceable rhythm in Haiti?",
+      "choices": {
+        "A": "Salsa is Haiti's most popular music genre",
+        "B": "Reggae is Haiti's most popular music genre",
+        "C": "Jazz is Haiti's most popular music genre",
+        "D": "Kompa is Haiti's most popular music genre"
+      },
+      "answer": "D",
+      "explanation": "Kompa is also spelled konpa or compas. Haitian musician Nemours Jean-Baptiste helped popularize it in the 1950s.",
+      "hint": "You may see the genre written as konpa or compas."
     },
     {
       "type": "multiple_choice",
       "key_idea_id": "k3",
-      "prompt": "Which number is bigger: 518 or 581?",
-      "choices": { "A": "518", "B": "581", "C": "They are the same" },
+      "prompt": "What does 'Mèsi' mean in Haitian Creole?",
+      "choices": {
+        "A": "'Mèsi' means Thank you in Creole",
+        "B": "'Mèsi' means Good morning in Creole",
+        "C": "'Mèsi' means Good night in Creole",
+        "D": "'Mèsi' means What's your name? in Creole"
+      },
+      "answer": "A",
+      "explanation": "Say “mèsi anpil” when you want to say “thank you very much.”",
+      "hint": "Say it when someone does something kind for you."
+    },
+    {
+      "type": "multiple_choice",
+      "key_idea_id": "k5",
+      "prompt": "Who was one of the leaders of the Haitian Revolution?",
+      "choices": {
+        "A": "Simón Bolívar led the revolution",
+        "B": "Toussaint Louverture led the revolution",
+        "C": "Napoleon Bonaparte led the revolution",
+        "D": "George Washington led the revolution"
+      },
       "answer": "B",
-      "explanation": "Both have 5 hundreds, so compare the tens: 8 tens is more than 1 ten, so 581 is bigger.",
-      "hint": "The hundreds are the same — which place do you compare next?"
-    },
-    {
-      "type": "fill_in",
-      "key_idea_id": "k4",
-      "prompt": "10 tens is the same as ___ hundred.",
-      "choices": null,
-      "answer": "1",
-      "explanation": "Ten tens regroup into one hundred, so 10 tens = 100.",
-      "hint": "10 ones makes 1 ten. What does 10 tens make?"
-    },
-    {
-      "type": "short_answer",
-      "key_idea_id": "k1",
-      "prompt": "A friend says the 9 in 295 is worth 900 because 9 is a big digit. Explain in your own words what it is really worth and why.",
-      "choices": null,
-      "answer": "The 9 is worth 90. It is in the tens place, so it means 9 tens, not 9 hundreds.",
-      "explanation": "The place — not the size of the digit — decides what it is worth.",
-      "hint": "Which place is the 9 sitting in?"
+      "explanation": "Toussaint Louverture helped lead the Haitian Revolution. Jean-Jacques Dessalines later declared Haiti’s independence.",
+      "hint": "His first name is also part of the French name for All Saints’ Day."
     }
   ]
 }

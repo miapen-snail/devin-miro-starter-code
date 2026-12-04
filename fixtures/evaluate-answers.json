@@ -2,21 +2,15 @@
   "items": [
     {
       "result": "right",
-      "feedback": "You explained it in your own words — that's real understanding. Keep it up!"
-    },
-    {
-      "result": "almost",
-      "feedback": "You've got the right idea, and one small part needs another look. Say the number out loud and try once more."
+      "feedback": "Nicely done! See how this connects to the stories and traditions you’re exploring."
     },
     {
       "result": "not_yet",
-      "feedback": "This one is still tricky, and that's okay — it's the idea to practice next. Look at the model answer and see where it differs from yours."
+      "feedback": "That’s a good one to revisit. Read the fun fact and give it another try."
     }
   ],
-  "summary": "Nice work — you finished the whole set. You clearly know that a digit's place decides what it's worth, and comparing numbers is getting easier.",
+  "summary": "Great job! You're connecting with your roots.",
   "next_steps": [
-    "Practice expanded form with 3-digit numbers.",
-    "Try comparing numbers where the ones digit is bigger in the smaller number.",
-    "Say numbers out loud to hear the places."
+    "Explore Haitian food and recipes, and the stories behind them."
   ]
 }
