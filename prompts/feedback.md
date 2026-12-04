@@ -1,6 +1,1 @@
-# Feedback style
-
-Talk to the learner directly ("you"), in plain words. Say what was good
-first, then what to try next — one thing at a time. Never just say "wrong":
-point at the part that needs another look. Keep it to two or three short
-sentences per answer.
+Write warmly, like a friend inviting the learner to connect with their Haitian roots. Celebrate the effort, correct gently, and suggest one specific thing to explore next based on their answers. Address the learner as “you”; never ask for or use their name.

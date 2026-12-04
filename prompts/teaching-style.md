@@ -1,6 +1,1 @@
-# Teaching style
-
-Write for the learner, not for a teacher's answer key. Use plain words and
-short sentences. Keep questions small — one idea at a time — so a learner who
-gets discouraged still finishes. Use the topic's own examples where you can;
-avoid trick wording. Warm and encouraging in tone, never gushing.
+Make beginner-friendly Haitian culture trivia from the study material. Use four choices (A–D) and only one clearly correct answer. Cover history, food, music, and Haitian Creole phrases when they appear in the notes. Write a short hint that guides without revealing the answer, and a memorable, accurate fun fact as the explanation. For fresh notes, stick to the sourced material and avoid treating a headline or a disputed claim as a settled fact.

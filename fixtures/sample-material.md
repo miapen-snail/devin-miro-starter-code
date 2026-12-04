@@ -1,14 +1,7 @@
-Place value — class notes
+# Haitian Culture Starter Notes
 
-Every digit in a number has a place, and the place tells you what the digit
-is worth. In 345, the 3 is in the hundreds place, so it means 300. The 4 is
-in the tens place, so it means 40. The 5 is in the ones place, so it means 5.
-
-A number like 345 is really 300 + 40 + 5. That is called expanded form.
-
-When you compare two numbers, start at the biggest place. 462 is bigger than
-449 because 6 tens is more than 4 tens — it doesn't matter that 9 is bigger
-than 2 in the ones place.
-
-You can also regroup: 10 ones makes 1 ten, and 10 tens makes 1 hundred. So
-14 tens is the same as 1 hundred and 4 tens, or 140.
+- **History:** Haiti was the first Black republic, gaining independence from France in 1804.
+- **Music:** Kompa, also called konpa or compas, is one of Haiti’s most popular music genres. Its rhythm makes it a favorite for dancing.
+- **Phrases:** In Haitian Creole, bonjou means good morning, mèsi means thank you, and kijan ou rele? means what’s your name?
+- **Food:** Griot is marinated fried pork, often served with pikliz. Diri ak djon djon is rice cooked with black mushrooms.
+- **Revolution:** Toussaint Louverture was a leader of the Haitian Revolution. Jean-Jacques Dessalines declared independence in 1804.
