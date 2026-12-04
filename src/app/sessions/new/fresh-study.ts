@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { studyArea } from "../../study-areas";
 
 export interface StudyNote {
@@ -8,6 +9,8 @@ export interface StudyNote {
 }
 
 const marker = "Fresh search: ";
+const setSize = 5;
+const recentLimit = 3 * setSize;
 const entities: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " " };
 
 function plain(raw: string) {
@@ -46,24 +49,91 @@ export function parseNews(xml: string): StudyNote[] {
 function wikiNotes(data: { query?: { pages?: { pageid: number; title: string; extract?: string; index?: number }[] } }): StudyNote[] {
   return (data.query?.pages ?? []).sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).flatMap((p) => {
     const extract = plain(p.extract ?? "");
-    const text = extract.match(/^.{45,300}?[.!?](?=\s|$)/)?.[0] ?? extract.slice(0, 250).replace(/\s+\S*$/, "…");
-    if (!p.pageid || text.length < 45 || !p.title) return [];
+    const sentences = new Intl.Segmenter("en", { granularity: "sentence" }).segment(extract);
+    const text = [...sentences].map(({ segment }) => segment.trim()).find((sentence) => sentence.length >= 45 && sentence.length <= 270);
+    if (!p.pageid || !text || !p.title) return [];
     return [{ title: plain(p.title), text, source: "Wikipedia", url: "https://en.wikipedia.org/?curid=" + p.pageid }];
   });
 }
 
-export async function searchNotes(area: ReturnType<typeof studyArea>): Promise<StudyNote[]> {
-  const options = { cache: "no-store", signal: AbortSignal.timeout(7500), headers: { "User-Agent": "RasinTutor/1.0 (Haitian culture educational app)" } } as const;
-  const isNews = area.id === "current-events";
+function shuffled<T>(values: readonly T[], random: () => number) {
+  const result = [...values];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+function sourceKey(note: StudyNote) {
+  const identity = note.source === "Wikipedia" ? note.url : note.title.toLowerCase();
+  return createHash("sha256").update(identity).digest("hex").slice(0, 16);
+}
+
+export function readRecentSources(cookie: string | undefined) {
+  return (cookie ?? "").split(".").filter((key) => /^[a-f0-9]{16}$/.test(key)).slice(0, recentLimit);
+}
+
+export function rememberSources(notes: StudyNote[], recent: string[]) {
+  return [...new Set([...notes.map(sourceKey), ...recent])].slice(0, recentLimit).join(".");
+}
+
+export function selectNotes(pool: StudyNote[], recent: string[], isNews: boolean, random = Math.random) {
+  const seen = new Set(recent);
+  const previous = new Set(recent.slice(0, setSize));
+  const distinct = [...new Map(shuffled(pool, random).map((note) => [sourceKey(note), note])).entries()];
+  const tiers = [
+    distinct.filter(([key]) => !seen.has(key)),
+    distinct.filter(([key]) => seen.has(key) && !previous.has(key)),
+    distinct.filter(([key]) => previous.has(key)),
+  ];
+  const notes: StudyNote[] = [];
+  const keys = new Set<string>();
+  const outlets = new Set<string>();
+  for (const tier of tiers) {
+    for (const [key, note] of tier) {
+      if (isNews && outlets.has(note.source)) continue;
+      notes.push(note);
+      keys.add(key);
+      outlets.add(note.source);
+      if (notes.length === setSize) return notes;
+    }
+  }
+  if (isNews) {
+    for (const [key, note] of tiers.flat()) {
+      if (keys.has(key)) continue;
+      notes.push(note);
+      if (notes.length === setSize) break;
+    }
+  }
+  return notes;
+}
+
+async function fetchPool(query: string, isNews: boolean, signal: AbortSignal) {
+  const options = { cache: "no-store", signal, headers: { "User-Agent": "RasinTutor/1.0 (Haitian culture educational app)" } } as const;
   const endpoint = isNews
-    ? "https://news.google.com/rss/search?" + new URLSearchParams({ q: area.query + " when:30d", hl: "en-US", gl: "US", ceid: "US:en" })
+    ? "https://news.google.com/rss/search?" + new URLSearchParams({ q: query + " when:30d", hl: "en-US", gl: "US", ceid: "US:en" })
     : "https://en.wikipedia.org/w/api.php?" + new URLSearchParams({
-        action: "query", generator: "search", gsrsearch: area.query, gsrlimit: "10", prop: "extracts",
-        exintro: "1", explaintext: "1", exlimit: "10", format: "json", formatversion: "2",
+        action: "query", generator: "search", gsrsearch: query, gsrlimit: "35", prop: "extracts",
+        exintro: "1", explaintext: "1", exlimit: "20", format: "json", formatversion: "2",
       });
   const response = await fetch(endpoint, options);
   if (!response.ok) throw new Error("Source unavailable");
-  return (isNews ? parseNews(await response.text()) : wikiNotes(await response.json())).slice(0, 5);
+  return isNews ? parseNews(await response.text()) : wikiNotes(await response.json());
+}
+
+export async function searchNotes(area: ReturnType<typeof studyArea>, recent: string[]) {
+  const signal = AbortSignal.timeout(7500);
+  const isNews = area.id === "current-events";
+  const seen = new Set(recent);
+  const [primary, alternate] = shuffled(area.queries, Math.random);
+  const pool = await fetchPool(primary, isNews, signal).catch((): StudyNote[] => []);
+  const unseen = pool.filter((note) => !seen.has(sourceKey(note)));
+  const poolSize = isNews ? new Set(unseen.map(({ source }) => source)).size : unseen.length;
+  if (poolSize < setSize) {
+    pool.push(...await fetchPool(alternate, isNews, signal).catch(() => []));
+  }
+  return selectNotes(pool, recent, isNews);
 }
 
 export function studyText(label: string, notes: StudyNote[]) {
@@ -83,34 +153,69 @@ export function readStudyText(text: string | null) {
   return notes.length ? { label: heading.slice(marker.length), notes } : null;
 }
 
-const omittedWords = new Set(["about", "after", "before", "first", "there", "these", "those", "which", "their", "haiti", "haitian", "reported"]);
-const wordPattern = /\b[A-Za-z]{5,}\b/g;
+function topicFact({ title, text }: StudyNote) {
+  const subject = title.replace(/\s+\([^)]*\)$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp("(?:^the )?(?<![\\p{L}\\p{N}])" + subject + "(?![\\p{L}\\p{N}])", "giu");
+  return text.replace(/\s*\([^)]*\)/g, "").replace(pattern, (match, offset: number, sentence: string) => {
+    if (offset !== 0) return "this subject";
+    const predicate = sentence.slice(match.length);
+    if (/^\s+(are|were|have|do)\b/i.test(predicate)) return "They";
+    if (/^\s+(is|was|has|does)\b/i.test(predicate)) return "It";
+    return "This subject";
+  });
+}
 
-export function questionsFromNotes(notes: StudyNote[], currentEvents: boolean) {
-  if (notes.length !== 5) return null;
-  const clues = notes.map((note) => currentEvents ? note.title : note.text);
-  const words = clues.map((clue) => [...clue.matchAll(wordPattern)].filter(({ 0: word }) => !omittedWords.has(word.toLowerCase())));
+export function questionsFromNotes(notes: StudyNote[], currentEvents: boolean, random = Math.random) {
+  if (notes.length !== setSize) return null;
   const letters = ["A", "B", "C", "D"];
-  return notes.map((note, i) => {
-    const clue = clues[i];
-    const clueWords = new Set((clue.match(wordPattern) ?? []).map((word) => word.toLowerCase()));
-    const target = words[i].find(({ 0: word }) => clue.toLowerCase().split(word.toLowerCase()).length === 2);
-    const distractors = [...new Set(words.flatMap((items) => items.map(({ 0: word }) => word.toLowerCase())))]
-      .filter((word) => !clueWords.has(word)).slice(0, 3);
-    if (!target || distractors.length !== 3) return null;
-    const at = target.index;
-    const answer = i % 4;
-    const values = [...distractors];
-    values.splice(answer, 0, target[0].toLowerCase());
-    const blank = clue.slice(0, at) + "___" + clue.slice(at + target[0].length);
+  const facts = notes.map(topicFact);
+  const questions = notes.map((note, i) => {
+    const others = notes.filter((_, j) => i !== j);
+    let prompt: string;
+    let right: string;
+    let alternatives: string[];
+    let hint: string;
+    if (currentEvents) {
+      const otherOutlets = [...new Set(others.map(({ source }) => source))].filter((source) => source !== note.source);
+      const otherHeadlines = others.filter(({ text }) => text !== note.text).map(({ title }) => title);
+      if (otherOutlets.length >= 3 && (i % 2 === 0 || otherHeadlines.length < 3)) {
+        prompt = `Which news outlet reported this headline? “${note.title}”`;
+        right = note.source;
+        alternatives = otherOutlets;
+        hint = "Skim the source credits under the headlines in your study notes.";
+      } else {
+        const date = note.text.match(/ · (.+)\.$/)?.[1];
+        if (otherHeadlines.length < 3) return null;
+        const source = note.source + (date ? " on " + date : "");
+        prompt = `Which headline did ${source} report?`;
+        right = note.title;
+        alternatives = otherHeadlines;
+        hint = "Look for the story credited to that outlet in your study notes.";
+      }
+    } else if (i % 2 === 0) {
+      prompt = `Which topic matches this description? “${facts[i]}”`;
+      right = note.title;
+      alternatives = others.map(({ title }) => title);
+      hint = "Compare the people, places, or traditions in the description with what you read.";
+    } else {
+      prompt = `Which description matches what you learned about ${note.title}?`;
+      right = facts[i];
+      alternatives = facts.filter((_, j) => i !== j);
+      hint = "All the descriptions come from your notes, but only one is from this topic’s note.";
+    }
+    const distractors = [...new Map(alternatives.filter((choice) => choice.toLowerCase() !== right.toLowerCase())
+      .map((choice) => [choice.toLowerCase(), choice])).values()];
+    if (distractors.length < 3) return null;
+    const values = shuffled([right, ...shuffled(distractors, random).slice(0, 3)], random);
     return {
       type: "multiple_choice" as const,
       key_idea_id: "k" + (i + 1),
-      prompt: (currentEvents ? "Which word completes this headline? " : "Which word completes this study note? ") + "“" + blank + "”",
+      prompt,
       choices: Object.fromEntries(letters.map((letter, j) => [letter, values[j]])),
-      answer: letters[answer],
+      answer: letters[values.indexOf(right)],
       explanation: currentEvents ? note.title + " — " + note.text : note.text,
-      hint: currentEvents ? note.text : "Look back at the note about " + note.title + ".",
+      hint,
     };
   });
+  return questions.every((question) => question !== null) ? questions : null;
 }

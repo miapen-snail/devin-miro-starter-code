@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { ai } from "@/lib/ai";
 import { createSession, updateSession } from "@/lib/store";
 import { areaCookie, studyArea } from "../../study-areas";
-import { questionsFromNotes, searchNotes, studyText } from "./fresh-study";
+import { questionsFromNotes, readRecentSources, rememberSources, searchNotes, studyText } from "./fresh-study";
 
 async function sampleSession() {
   const text = await readFile(path.join(process.cwd(), "fixtures", "sample-material.md"), "utf8");
@@ -20,11 +20,14 @@ export async function useSample(): Promise<never> {
 }
 
 export async function searchStudy(): Promise<never> {
-  const area = studyArea((await cookies()).get(areaCookie)?.value);
+  const cookieStore = await cookies();
+  const area = studyArea(cookieStore.get(areaCookie)?.value);
+  const recentCookie = `rasin-recent-${area.id}`;
+  const recent = readRecentSources(cookieStore.get(recentCookie)?.value);
   const mock = ai.name.split(":")[0] === "mock";
-  const notes = await searchNotes(area).catch(() => []);
+  const notes = await searchNotes(area, recent);
   const questions = mock ? questionsFromNotes(notes, area.id === "current-events") : null;
-  if (notes.length < 2 || (mock && (!questions || questions.some((q) => !q)))) {
+  if (notes.length < 2 || (mock && !questions)) {
     const sample = await sampleSession();
     redirect(`/sessions/${sample.id}/material?search=unavailable`);
   }
@@ -43,11 +46,12 @@ export async function searchStudy(): Promise<never> {
       practice: {
         ...s.practice,
         status: "ready",
-        questions: questions.flatMap((q, i) => q ? [{
+        questions: questions.map((q, i) => ({
           ...q, id: `q${i + 1}`, position: i + 1, check_status: "passed", check_notes: null,
-        }] : []),
+        })),
       },
     }));
   }
+  cookieStore.set(recentCookie, rememberSources(notes, recent), { httpOnly: true, sameSite: "lax", path: "/", maxAge: 30 * 86400 });
   redirect(`/sessions/${session.id}/material`);
 }
